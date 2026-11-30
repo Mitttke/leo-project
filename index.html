@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operationalising the CRM Framework at Scale | Vladan Mitic</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0a'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='24' font-weight='700' fill='%2310b981' text-anchor='middle'%3EVM%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0a0a0a">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0a; --surface:#121212; --surface2:#181818; --border:#262626; --border2:#333;
+  --text:#f5f5f7; --muted:#8a8a8a; --dim:#666;
+  --accent:#10b981; --accent-dim:rgba(16,185,129,.12);
+  --warn:#f59e0b; --warn-dim:rgba(245,158,11,.12);
+  --blue:#38bdf8; --blue-dim:rgba(56,189,248,.12);
+  --mono:'JetBrains Mono',monospace; --sans:'Inter',-apple-system,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);line-height:1.65;font-size:16px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 2rem}
+
+nav{position:sticky;top:0;z-index:50;background:rgba(10,10,10,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+.nav-in{display:flex;align-items:center;gap:1.5rem;max-width:1080px;margin:0 auto;padding:.7rem 2rem;flex-wrap:wrap}
+.nav-links{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.15rem .8rem;flex:1;min-width:0}
+.nav-brand{font-family:var(--mono);font-size:.8rem;color:var(--accent);font-weight:700;letter-spacing:.08em;flex-shrink:0}
+nav a{color:var(--muted);text-decoration:none;font-size:.8rem;font-family:var(--mono);letter-spacing:.02em;padding:.3rem .5rem;border-radius:4px;transition:.2s;white-space:nowrap}
+nav a:hover,nav a.active{color:var(--text);background:var(--surface2)}
+
+header{padding:6rem 0 4rem;border-bottom:1px solid var(--border)}
+.kicker{font-family:var(--mono);color:var(--accent);font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:1.2rem;display:block}
+h1{font-size:clamp(2.2rem,5vw,3.6rem);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-bottom:1.2rem}
+h1 .thin{color:var(--muted);font-weight:300}
+.lede{color:var(--muted);font-size:1.15rem;max-width:760px}
+.hero-meta{display:flex;gap:2rem;margin-top:2.5rem;flex-wrap:wrap}
+.hero-meta div{font-family:var(--mono);font-size:.8rem;color:var(--dim)}
+.hero-meta b{color:var(--text);display:block;font-size:.95rem;margin-bottom:.2rem}
+
+section{padding:4.5rem 0;border-bottom:1px solid var(--border)}
+.sec-num{font-family:var(--mono);color:var(--accent);font-size:.85rem;margin-bottom:.8rem;display:block}
+h2{font-size:1.9rem;font-weight:700;letter-spacing:-.02em;margin-bottom:.6rem}
+.sec-sub{color:var(--muted);max-width:760px;margin-bottom:2.2rem}
+h3{font-size:1.1rem;font-weight:600;margin:1.8rem 0 .8rem}
+p{color:#c9c9c9;margin-bottom:1rem}
+p strong,li strong{color:var(--text)}
+ul,ol{padding-left:1.3rem;margin-bottom:1rem;color:#c9c9c9}
+li{margin-bottom:.5rem}
+.accent{color:var(--accent)} .warnc{color:var(--warn)} .bluec{color:var(--blue)}
+
+.grid{display:grid;gap:1.2rem;margin:1.5rem 0}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:860px){.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.4rem}
+.card h4{font-family:var(--mono);font-size:.78rem;color:var(--accent);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.7rem}
+.card p{font-size:.92rem;margin:0}
+.card.warn{border-color:rgba(245,158,11,.35)} .card.warn h4{color:var(--warn)}
+.card.blue{border-color:rgba(56,189,248,.35)} .card.blue h4{color:var(--blue)}
+
+pre{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.3rem;overflow-x:auto;font-family:var(--mono);font-size:.8rem;line-height:1.6;color:#d4d4d4;margin:1.2rem 0}
+pre .k{color:var(--accent)} pre .c{color:var(--dim)} pre .w{color:var(--warn)} pre .b{color:var(--blue)}
+
+table{width:100%;border-collapse:collapse;margin:1.2rem 0;font-size:.85rem}
+th{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:.7rem .8rem;border-bottom:1px solid var(--border2)}
+td{padding:.75rem .8rem;border-bottom:1px solid var(--border);color:#c9c9c9;vertical-align:top}
+td:first-child{color:var(--text);font-weight:600;font-family:var(--mono);font-size:.8rem}
+
+.diagram{display:flex;flex-direction:column;gap:.6rem;margin:2rem 0}
+.d-row{display:grid;gap:.6rem}
+.d3{grid-template-columns:repeat(3,1fr)} .d2{grid-template-columns:1.1fr 1fr}
+@media(max-width:860px){.d3,.d2{grid-template-columns:1fr}}
+.d-box{background:var(--surface);border:1px solid var(--border2);border-radius:6px;padding:.9rem 1rem;font-family:var(--mono);font-size:.75rem;line-height:1.5}
+.d-box b{display:block;color:var(--text);font-size:.8rem;margin-bottom:.3rem}
+.d-box span{color:var(--muted)}
+.d-box.in{border-color:rgba(56,189,248,.4)} .d-box.eng{border-color:rgba(16,185,129,.5);background:var(--accent-dim)}
+.d-box.opt{border-color:rgba(245,158,11,.4);background:var(--warn-dim)}
+.d-arrow{text-align:center;color:var(--dim);font-family:var(--mono);font-size:.85rem;padding:.1rem 0}
+.d-arrow small{color:var(--dim);font-size:.68rem;display:block}
+.d-stack{display:flex;flex-direction:column;gap:.5rem}
+
+.steps{counter-reset:st;margin:1.5rem 0}
+.step{display:flex;gap:1.2rem;padding:1.1rem 0;border-bottom:1px dashed var(--border)}
+.step:last-child{border:none}
+.step::before{counter-increment:st;content:counter(st,decimal-leading-zero);font-family:var(--mono);color:var(--accent);font-size:1rem;font-weight:700;min-width:2.2rem}
+.step h4{font-size:1rem;margin-bottom:.35rem}
+.step p{font-size:.92rem;margin:0}
+
+.quote{border-left:3px solid var(--accent);padding:1rem 1.4rem;background:var(--accent-dim);border-radius:0 6px 6px 0;font-size:1.05rem;color:var(--text);margin:1.5rem 0;font-weight:500}
+.tag{display:inline-block;font-family:var(--mono);font-size:.68rem;padding:.2rem .55rem;border-radius:3px;border:1px solid var(--border2);color:var(--muted);margin-right:.4rem}
+footer{padding:3rem 0;text-align:center;font-family:var(--mono);font-size:.75rem;color:var(--dim)}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-in">
+    <span class="nav-brand">VM//</span>
+    <div class="nav-links">
+      <a href="#approach">Approach</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#campaign">Campaign Build</a>
+      <a href="#content">Content AI</a>
+      <a href="#data">Data</a>
+      <a href="#compliance">Compliance</a>
+      <a href="#guardrails">Guardrails</a>
+      <a href="#orchestration">Orchestration</a>
+      <a href="#rollout">Rollout</a>
+      <a href="#assumptions">Assumptions</a>
+    </div>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <span class="kicker">Case study response // LeoVegas Group</span>
+    <h1>Operationalising the CRM framework <span class="thin">at scale</span></h1>
+    <p class="lede">One master template per channel. A content layer that replaces the missing Opti-X. AI proposes and humans approve. Compliance sits inside the send path. Five market clusters, four channels, every brand.</p>
+    <div class="hero-meta">
+      <div><b>Vladan Mitic</b>Senior MarTech & Automation Manager, candidate</div>
+      <div><b>25 minutes</b>Approach, data structures, assumptions</div>
+      <div><b>Platform</b>Optimove plus an external content engine</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="approach">
+  <span class="sec-num">// 01</span>
+  <h2>Approach and rationale</h2>
+  <p class="sec-sub">The Symplify migration left a blank canvas and two gaps. No CMS connection and no Opti-X. Rebuilding static templates per tier and market does not scale. That is the 640 template problem you have today. I treat content as data. A versioned library resolved at send time by a thin middleware layer.</p>
+
+  <div class="grid g3">
+    <div class="card"><h4>Principle 1</h4><p><strong>Content as data.</strong> Copy and image specs live in a structured library keyed by market, brand, segment, value tier and channel. Templates hold slots, not content.</p></div>
+    <div class="card"><h4>Principle 2</h4><p><strong>One master template per channel per brand.</strong> Variants resolve at send time from attributes. 640 static templates become 4 masters plus a library.</p></div>
+    <div class="card"><h4>Principle 3</h4><p><strong>AI proposes and humans approve.</strong> Claude generates at scale through Optimove MCP. A guardrail stack filters. A marketer approves. Only then is content sendable.</p></div>
+    <div class="card warn"><h4>Principle 4</h4><p><strong>Compliance is architecture, not a checklist.</strong> Consent, self-exclusion and responsible gambling gates sit inside the send path. A failed gate suppresses. It never warns.</p></div>
+    <div class="card blue"><h4>Principle 5</h4><p><strong>Real-time moments are budgeted.</strong> We monetise the win moment and protect the loss moment. Event triggers are capped and RG aware by design.</p></div>
+    <div class="card"><h4>Principle 6</h4><p><strong>Everything measures.</strong> Optimove control groups on every wave. Variant performance feeds back through MCP into the next generation cycle.</p></div>
+  </div>
+
+  <div class="quote">Optimove is a strong execution engine with a blank canvas. My design gives you Opti-X level content automation today with guardrails, audit trails and open-time dynamic images that native tooling does not provide.</div>
+</section>
+
+<section id="architecture">
+  <span class="sec-num">// 02</span>
+  <h2>Architecture: the content resolution layer</h2>
+  <p class="sec-sub">Three inputs, one enrichment spine, a governed content engine and Optimove as the execution layer. The MCP loop gives Claude read access to Optimove context like segment sizes, schemas and last wave performance. Generation is informed, not guessed.</p>
+
+  <div class="diagram">
+    <div class="d-row d3">
+      <div class="d-box in"><b>WEEKLY DS SCORES</b><span>ValueBand 1-8, PTB 0-1, BehaviouralSegment, ScoreDate (batch)</span></div>
+      <div class="d-box in"><b>DAILY BATCH + COMPLIANCE FEEDS</b><span>Attributes, consent map, RG and self-exclusion suppressions, versioned legal disclaimer library</span></div>
+      <div class="d-box in"><b>REAL-TIME EVENTS</b><span>bet_settled and session_start via Optimove Events API. Idempotent and schema validated</span></div>
+    </div>
+    <div class="d-arrow">↓ <small>join and derive</small></div>
+    <div class="d-row">
+      <div class="d-box eng"><b>ENRICHMENT / UNIFIED PROFILE (n8n orchestrated)</b><span>Derives value_tier, ptb_band, channel_eligibility, rg_status and score_age_days. Written back to Optimove as customer attributes, daily and on change</span></div>
+    </div>
+    <div class="d-arrow">↓ <small>attributes power segments and journeys</small></div>
+    <div class="d-row d2">
+      <div class="d-stack">
+        <div class="d-box eng"><b>CONTENT ENGINE, THE MISSING OPTI-X</b><span>
+          1. Claude plus Optimove MCP generates with live segment context<br>
+          2. Guardrail stack: schema, policy lint, LLM brand judge<br>
+          3. Human approval queue with legal flag per market<br>
+          4. Content library: versioned, expiring, audit logged<br>
+          5. Resolution API: context in, content pack out, fallback chain</span></div>
+        <div class="d-box eng"><b>IMAGE RENDER SERVICE, OPEN TIME</b><span>Signed URL composes the approved image_spec with live odds and game tiles from the sportsbook feed. Returns a PNG at open. Static fallback on error</span></div>
+      </div>
+      <div class="d-stack">
+        <div class="d-box opt"><b>OPTIMOVE, EXECUTION LAYER</b><span>Segments, journeys with scheduled waves and real-time triggers, 4 master templates per brand with content slots, contact frequency and quiet hours, control groups and uplift</span></div>
+        <div class="d-box opt"><b>CHANNELS</b><span>Email, SMS, push and on-site across NL, ES/IT, CA/ON, DE and DK clusters for all brands</span></div>
+        <div class="d-box"><b>MCP FEEDBACK LOOP ↺</b><span>Campaign performance flows through Optimove MCP into the next generation brief. Write scope is draft only. Production changes are human only</span></div>
+      </div>
+    </div>
+    <div class="d-arrow">↓ <small>send time: journeys call the Resolution API. Pre-computed for waves, sync under 200ms for real-time</small></div>
+  </div>
+
+  <p><strong>Why middleware instead of waiting for Opti-X?</strong> It is licence independent and brand safe. It measures per variant. And it unlocks the one thing native tooling cannot do: dynamic images rendered at open time from live on-site data.</p>
+</section>
+
+<section id="campaign">
+  <span class="sec-num">// 03</span>
+  <h2>Campaign build: one dynamic setup, every variant</h2>
+  <p class="sec-sub"><strong>Criterion 1:</strong> how one dynamic setup supports many variants without Opti-X or a CMS connection.</p>
+
+  <h3>The variant maths we kill</h3>
+  <table>
+    <tr><th>Dimension</th><th>Values</th><th>Static template approach</th></tr>
+    <tr><td>Market clusters</td><td>NL, ES/IT, CA/ON, DE, DK</td><td>x5</td></tr>
+    <tr><td>Value tiers</td><td>T1 to T4, mapped from ValueBand 1-8</td><td>x4</td></tr>
+    <tr><td>Behavioural segments</td><td>Top 8 active, for example Football Fans and Casino Regulars</td><td>x8</td></tr>
+    <tr><td>Channels</td><td>Email, SMS, push, on-site</td><td>x4</td></tr>
+    <tr><td><strong>Total</strong></td><td></td><td><strong class="warnc">640 static templates to maintain</strong></td></tr>
+  </table>
+  <p><strong>Proposed:</strong> 4 master templates per brand, one per channel, plus a content library holding the 640 resolved variants as data rows. Adding a market or a segment means adding library rows, not rebuilding templates.</p>
+
+  <h3>Master template logic, email example</h3>
+<pre><span class="c">&lt;!-- One master template per channel and brand. Slots only, no hardcoded content. --&gt;</span>
+&lt;img src="<span class="k">{{content.image_url}}</span>" onerror="this.src='<span class="w">{{content.fallback_image}}</span>'" alt=""&gt;
+&lt;h1&gt;<span class="k">{{content.headline}}</span>&lt;/h1&gt;
+&lt;p&gt;<span class="k">{{content.body}}</span>&lt;/p&gt;
+&lt;a href="<span class="k">{{content.cta_url}}</span>"&gt;<span class="k">{{content.cta}}</span>&lt;/a&gt;
+&lt;footer&gt;<span class="w">{{legal.rg_message}}</span> <span class="w">{{legal.disclaimer}}</span>&lt;/footer&gt;
+<span class="c">&lt;!-- Legal tokens inject from the versioned legal library at send. Never AI generated. --&gt;</span></pre>
+
+  <h3>Resolution and fallback chain. Never an empty send</h3>
+<pre>resolve(customer, slot):
+  pack = library.match(brand, market, channel, segment, value_tier, ptb_band, theme)
+  <span class="k">if</span> !pack: pack = library.match(brand, market, channel, segment, value_tier)   <span class="c"># drop ptb</span>
+  <span class="k">if</span> !pack: pack = library.match(brand, market, channel, segment)              <span class="c"># drop tier</span>
+  <span class="k">if</span> !pack: pack = library.match(brand, market, channel)                       <span class="c"># market default</span>
+  <span class="k">if</span> !pack: pack = library.default(brand)                                      <span class="c"># brand safe pack</span>
+  <span class="k">if</span> pack.expired || pack.status != approved: pack = library.default(brand)
+  <span class="k">if</span> resolution failed 3x: <span class="w">suppress send and page on-call</span>                     <span class="c"># never send half built</span>
+  <span class="k">return</span> pack</pre>
+
+  <p><strong>Send time mechanics.</strong> Scheduled waves pre-compute <span class="tag">content_pack_id</span> into Optimove attributes during nightly enrichment so send latency is zero. Real-time journeys call the Resolution API synchronously inside the trigger step with a 200ms budget and CDN edge caching.</p>
+</section>
+
+<section id="content">
+  <span class="sec-num">// 04</span>
+  <h2>Content automation: AI plus Optimove MCP at scale</h2>
+  <p class="sec-sub"><strong>Criterion 2:</strong> how AI and MCP generate copy and images from customer data and how that content reaches communications.</p>
+
+  <div class="steps">
+    <div class="step"><div><h4>Context in. Claude reads Optimove via MCP</h4><p>The MCP server exposes segment definitions, segment sizes, attribute schemas and prior campaign performance. The generation brief is evidence based: NL, football_fans, T2, n=48200, last 3 waves show the odds-led angle beat the bonus-led angle by 14 percent on conversion. No PII enters the prompt. Context is pseudonymous and aggregate.</p></div></div>
+    <div class="step"><div><h4>Generate. Structured output only</h4><p>Claude returns strict JSON per matrix cell: headline, body, CTA in market language and an image_spec with brand template ID plus parameters like competition, accent colours and hero art seed. Not raw pixels. One run produces the full week matrix for a market in minutes.</p></div></div>
+    <div class="step"><div><h4>Guard. The stack in section 07</h4><p>Schema validation, then policy lint for banned claims and RG rules, then an LLM brand judge score of 0.85 or higher. Failures regenerate with the rejection reason attached.</p></div></div>
+    <div class="step"><div><h4>Approve. Human gate</h4><p>The marketer sees a review queue with each variant against the brand guide and the prior winner. One click approve, edit or reject. Markets flagged by legal need a second sign-off. Approved content gets a version, an expiry date and an audit log entry.</p></div></div>
+    <div class="step"><div><h4>Publish. Into the content library</h4><p>Approved packs become resolvable data rows from section 03. Legal tokens like disclaimers, RG messages and T&Cs attach from the versioned legal library at publish. AI never writes them.</p></div></div>
+    <div class="step"><div><h4>Render. Dynamic images at open time</h4><p><span class="tag">image_url</span> is a signed JWT endpoint at img.leo.group/r/{token}. At email open or on-site render the service composes the approved image_spec with live odds and game tiles from the sportsbook feed. That is the dynamic image capability no current tooling provides. <span class="tag">Cache-Control: no-store</span> keeps odds fresh and <span class="tag">onerror</span> swaps to the approved static fallback.</p></div></div>
+    <div class="step"><div><h4>Learn. MCP feedback loop</h4><p>Post-wave performance per variant flows back through MCP into the next generation brief. Variants become a leaderboard and the model learns what players respond to, market by market.</p></div></div>
+  </div>
+
+  <div class="quote">MCP gives Claude context. Humans give consent. Optimove gives execution. Those three sentences are the governance model.</div>
+</section>
+
+<section id="data">
+  <span class="sec-num">// 05</span>
+  <h2>Example data structures and template logic</h2>
+  <p class="sec-sub">Deliverable 2. You own the models so here is the contract I would ask the DS team for, plus the derived profile and content object that make resolution deterministic. Both input records below are exactly as provided in the brief.</p>
+
+  <h3>Input: weekly score plus daily batch, as provided</h3>
+<pre>{
+  <span class="k">"CustomerId"</span>: <span class="b">"12345654323432"</span>,  <span class="k">"Market"</span>: <span class="b">"NL"</span>,  <span class="k">"LifecycleStage"</span>: <span class="b">"Retention"</span>,
+  <span class="k">"ValueBand"</span>: 3,  <span class="k">"PTBScore"</span>: 0.62,  <span class="k">"BehaviouralSegment"</span>: <span class="b">"Football Fans"</span>,
+  <span class="k">"OptIn_Email"</span>: true,  <span class="k">"ScoreDate"</span>: <span class="b">"2026-11-02"</span>
+}</pre>
+
+  <h3>Input: real-time event, as provided</h3>
+<pre>{
+  <span class="k">"event"</span>: <span class="b">"bet_settled"</span>,  <span class="k">"customer_id"</span>: <span class="b">"12345654323432"</span>,  <span class="k">"timestamp"</span>: <span class="b">"2026-11-04T21:55:03Z"</span>,
+  <span class="k">"bet_id"</span>: <span class="b">"BT-99887766"</span>,  <span class="k">"product"</span>: <span class="b">"sportsbook"</span>,  <span class="k">"sport"</span>: <span class="b">"Football"</span>,
+  <span class="k">"stake"</span>: 10.00,  <span class="k">"payout"</span>: 27.50,  <span class="k">"result"</span>: <span class="b">"won"</span>,  <span class="k">"currency"</span>: <span class="b">"EUR"</span>
+}
+<span class="c">// Optimove standard schema. Nothing added at ingest. All derivations happen downstream.</span></pre>
+
+  <h3>Requested DS additions, the contract</h3>
+<pre>{
+  <span class="k">"model_version"</span>: <span class="b">"vb-2026.44"</span>,        <span class="c">// traceability for audits</span>
+  <span class="k">"ptb_confidence"</span>: 0.81,              <span class="c">// low confidence scores treated as mid band</span>
+  <span class="k">"band_direction"</span>: <span class="b">"8=highest"</span>,       <span class="c">// documented and configurable mapping</span>
+  <span class="k">"rg_risk_flag"</span>: <span class="b">"none|monitor|high"</span>  <span class="c">// from DS or RG team if available, else derived</span>
+}</pre>
+
+  <h3>Derived: unified customer profile, written to Optimove attributes</h3>
+<pre>{
+  <span class="k">"customer_id"</span>: <span class="b">"12345654323432"</span>,
+  <span class="k">"market"</span>: <span class="b">"NL"</span>, <span class="k">"brand"</span>: <span class="b">"LeoVegas"</span>, <span class="k">"language"</span>: <span class="b">"nl-NL"</span>,
+  <span class="k">"value_tier"</span>: <span class="b">"T2"</span>,                 <span class="c">// ValueBand 3 maps to T2, versioned mapping table</span>
+  <span class="k">"ptb_band"</span>: <span class="b">"med"</span>,                  <span class="c">// 0.62 maps to med, bands 0-0.33 low and 0.33-0.66 med and above high</span>
+  <span class="k">"segment"</span>: <span class="b">"football_fans"</span>, <span class="k">"lifecycle"</span>: <span class="b">"retention"</span>,
+  <span class="k">"channel_eligibility"</span>: { <span class="k">"email"</span>: true, <span class="k">"sms"</span>: false, <span class="k">"push"</span>: true, <span class="k">"onsite"</span>: true },
+  <span class="k">"rg_status"</span>: <span class="b">"clear"</span>,               <span class="c">// clear or monitor or suppress</span>
+  <span class="k">"score_age_days"</span>: 2,                <span class="c">// freshness TTL gate, section 06</span>
+  <span class="k">"consent"</span>: { <span class="k">"email"</span>: <span class="b">"express"</span>, <span class="k">"ts"</span>: <span class="b">"2025-03-11T09:12:00Z"</span> },  <span class="c">// CASL and GDPR proof</span>
+  <span class="k">"freq"</span>: { <span class="k">"touches_7d"</span>: 1, <span class="k">"sms_30d"</span>: 0, <span class="k">"rt_24h"</span>: 0 },
+  <span class="k">"content_pack_id"</span>: <span class="b">"NL-FF-T2-RET-EML-v14"</span>   <span class="c">// pre-computed for scheduled waves</span>
+}</pre>
+
+  <h3>Content library object, the variant as data</h3>
+<pre>{
+  <span class="k">"content_id"</span>: <span class="b">"NL-FF-T2-RET-EML-v14"</span>,
+  <span class="k">"keys"</span>: { <span class="k">"brand"</span>: <span class="b">"LeoVegas"</span>, <span class="k">"market"</span>: <span class="b">"NL"</span>, <span class="k">"channel"</span>: <span class="b">"email"</span>,
+            <span class="k">"segment"</span>: <span class="b">"football_fans"</span>, <span class="k">"value_tier"</span>: <span class="b">"T2"</span>, <span class="k">"ptb_band"</span>: <span class="b">"med"</span>,
+            <span class="k">"theme"</span>: <span class="b">"eredivisie_weekend"</span> },
+  <span class="k">"copy"</span>: { <span class="k">"headline"</span>: <span class="b">"Jouw weekend begint vrijdagavond."</span>,
+            <span class="k">"body"</span>: <span class="b">"..."</span>, <span class="k">"cta"</span>: <span class="b">"Bekijk de odds"</span> },
+  <span class="k">"image_spec"</span>: { <span class="k">"template"</span>: <span class="b">"football_hero_v3"</span>,
+                  <span class="k">"params"</span>: { <span class="k">"competition"</span>: <span class="b">"eredivisie"</span>, <span class="k">"accent"</span>: <span class="b">"#00A651"</span> } },
+  <span class="k">"image_url_pattern"</span>: <span class="b">"https://img.leo.group/r/{token}"</span>,
+  <span class="k">"legal"</span>: { <span class="k">"disclaimer_id"</span>: <span class="w">"NL-KSA-2026-11"</span>, <span class="k">"rg_message_id"</span>: <span class="w">"RG-NL-18"</span> },
+  <span class="k">"status"</span>: <span class="b">"approved"</span>, <span class="k">"approved_by"</span>: <span class="b">"m.jansen"</span>, <span class="k">"brand_judge_score"</span>: 0.91,
+  <span class="k">"generated_by"</span>: <span class="b">"claude-mcp // brief-2026-46"</span>, <span class="k">"version"</span>: 14, <span class="k">"expires"</span>: <span class="b">"2026-11-30"</span>
+}</pre>
+
+  <h3>Real-time trigger config, bet_settled into win moment</h3>
+<pre>trigger:  event == <span class="b">"bet_settled"</span> AND result == <span class="b">"won"</span> AND sport IN active_themes
+gates:    rg_status == clear
+          AND consent.push == true
+          AND freq.rt_24h &lt; 1
+          AND score_age_days &lt;= 10          <span class="c">// stale scores cannot gate real-time sends</span>
+          AND quiet_hours(market) == false
+window:   dispatch within 15 min else <span class="w">discard</span>   <span class="c">// the moment expired. never send late congrats</span>
+content:  resolve(customer, <span class="b">"post_win_moment"</span>) into push master template
+idempotency: keyed on bet_id                <span class="c">// duplicate events never double send</span></pre>
+</section>
+
+<section id="compliance">
+  <span class="sec-num">// 06</span>
+  <h2>Error handling and compliance</h2>
+  <p class="sec-sub"><strong>Criterion 3:</strong> missing or stale data, consent and responsible gambling applied in the send path per market.</p>
+
+  <div class="grid g2">
+    <div class="card"><h4>Stale and missing data</h4><p>Freshness TTL: a ScoreDate older than 10 days excludes the score from PTB gating. The customer drops to tier default content and the DQ dashboard alerts DS. Missing attributes hit the fallback chain in section 03 and degrade from segment to market to brand safe pack. Three failed resolutions means a suppressed send and an on-call page. We never guess with money adjacent comms.</p></div>
+    <div class="card"><h4>Pipeline resilience</h4><p>Events are schema validated on ingest. Idempotency is keyed on bet_id. Late and out-of-order events are accepted to a 24 hour watermark then dropped. Failures land in a dead letter queue with replay tooling. Retries use exponential backoff. Every hop emits metrics to an ops dashboard: freshness percent, completeness percent and DLQ depth.</p></div>
+    <div class="card warn"><h4>Consent, re-checked at send not at build</h4><p>Channel eligibility is computed nightly but re-validated in the final gate of the journey. EU runs GDPR and PECR opt-in proof. CA/ON runs CASL express consent with a stored timestamp plus identification and unsubscribe in every send. Consent withdrawn mid-wave loses to suppression because the gate sits at send time.</p></div>
+    <div class="card warn"><h4>Responsible gambling, suppress not persuade</h4><p>Daily suppression feeds cover self-exclusion registers (NL CRUKS, DE OASIS, DK ROFUS, the ES and IT national registers and ON self-exclusion), cooling-off, deposit limit breaches and RG risk flags. Any rg_status other than clear blocks all proactive sends. Lost bet events never trigger outbound promos. Loss moments are protected by policy, not preference. RG message and age badge inject per market from the legal library.</p></div>
+  </div>
+
+  <h3>Market compliance matrix, v1 for Legal to countersign</h3>
+  <table>
+    <tr><th>Cluster</th><th>Consent regime</th><th>Suppression registers</th><th>Mandatory elements</th></tr>
+    <tr><td>NL</td><td>GDPR and PECR. Ksa ad code allows targeted only with consent</td><td>CRUKS</td><td>18+, Ksa disclaimer and no untargeted reach</td></tr>
+    <tr><td>ES/IT</td><td>GDPR. ES RD 958/2020 limits bonus comms to consented existing customers. IT ADM restrictions</td><td>ES autoexclusión and IT ADM self-exclusion</td><td>18+, market disclaimer and bonus claim limits</td></tr>
+    <tr><td>CA/ON</td><td>CASL express consent with timestamp. AGCO and iGO standards ban inducements to non-consented players</td><td>Ontario self-exclusion</td><td>19+, RG message and operator identification</td></tr>
+    <tr><td>DE</td><td>GDPR and GlüStV 2021 advertising limits</td><td>OASIS, cross-provider</td><td>18+, statutory warnings and no pressure mechanics</td></tr>
+    <tr><td>DK</td><td>GDPR, DK Marketing Practices and Spillemyndigheden guidance</td><td>ROFUS</td><td>18+ and licence disclaimer</td></tr>
+  </table>
+  <p>Quiet hours and frequency caps live per market as configuration, not code. Legal can tighten a market without a release.</p>
+</section>
+
+<section id="guardrails">
+  <span class="sec-num">// 07</span>
+  <h2>Content guardrails: keeping AI on brand</h2>
+  <p class="sec-sub"><strong>Criterion 4:</strong> six layers between a language model and your players.</p>
+
+  <div class="steps">
+    <div class="step"><div><h4>Input scoping</h4><p>Prompts carry pseudonymous aggregate context only, never PII. Brand voice guide, approved lexicon and market specific banned claim lists inject into every system prompt.</p></div></div>
+    <div class="step"><div><h4>Structured output enforcement</h4><p>JSON schema with field lengths, tone tags and mandatory structure. Unparseable or out of schema output is rejected automatically. No free text reaches a human.</p></div></div>
+    <div class="step"><div><h4>Policy lint, deterministic</h4><p>A rules engine checks banned claims like "guaranteed", "risk-free" and "be the house". Bonus terminology must match legal library entries exactly. Odds references must resolve to live feed IDs. RG phrasing checks run per market.</p></div></div>
+    <div class="step"><div><h4>LLM brand judge</h4><p>A second model scores each pack for brand fit and compliance from 0 to 1. A score of 0.85 or higher reaches a human. Below that it regenerates with the judge critique attached. Judge prompts are versioned and tested against a golden set of on and off brand examples.</p></div></div>
+    <div class="step"><div><h4>Human approval queue</h4><p>The marketer reviews each variant against the brand guide and the last wave winner. Legal flagged markets need dual sign-off. Every approval writes who, when and version. Legal text is attached, never generated.</p></div></div>
+    <div class="step"><div><h4>Runtime controls</h4><p>Canary publish at 5 percent of segment for new themes. Automatic expiry on every pack. One click kill switch per theme, market and channel. Performance anomalies auto pause a pack and alert. The audit log covers generation, approval, send and result.</p></div></div>
+  </div>
+</section>
+
+<section id="orchestration">
+  <span class="sec-num">// 08</span>
+  <h2>Timing and orchestration</h2>
+  <p class="sec-sub"><strong>Criterion 5:</strong> when and how campaigns trigger across channels. Batch waves for strategy, real-time for moments and one contact policy over both.</p>
+
+  <h3>The weekly operating cadence, batch</h3>
+  <table>
+    <tr><th>Day</th><th>Action</th></tr>
+    <tr><td>MON</td><td>DS scores land. Enrichment recomputes tiers, bands and eligibility. Optimove segments refresh</td></tr>
+    <tr><td>TUE</td><td>Claude plus MCP generation run per market, then guardrails, then approval queue with SLA under 24h</td></tr>
+    <tr><td>WED-FRI</td><td>Wave dispatch per market in local send windows aligned to the sports calendar. Football themes go Thu and Fri. Control groups held out per wave</td></tr>
+    <tr><td>SAT-SUN</td><td>Real-time moments carry the weekend. On-site rotates live odds tiles</td></tr>
+  </table>
+
+  <h3>Real-time moments, event overlay</h3>
+  <ul>
+    <li><strong>Win moment.</strong> bet_settled with result won triggers a push within 15 minutes: celebration plus next fixture tile with live odds. Capped at 1 per 24h.</li>
+    <li><strong>Session start.</strong> On-site message for logged in players with segment matched game tiles and live data. No consent needed on an owned channel and still RG gated.</li>
+    <li><strong>Loss moment.</strong> <span class="warnc">No outbound promotion by policy.</span> On-site shows neutral or RG appropriate content only for monitored profiles.</li>
+    <li><strong>Fixture windows.</strong> match_start and odds spike events pre-schedule theme waves in a future phase once the event taxonomy extends.</li>
+  </ul>
+
+  <h3>Channel cascade and contact policy</h3>
+  <ul>
+    <li><strong>Push</strong> first because it is instant and cheap. <strong>Email</strong> at T+24h if push was undelivered or unopened. <strong>SMS</strong> reserved for T1 and VIP with express consent and capped at 2 per month. <strong>On-site</strong> always on for logged in.</li>
+    <li>Global frequency cap: 3 proactive touches per week per customer. Win moments budget separately at 1 per 24h. Quiet hours per market as config, for example 21:00-08:00 local and stricter where regulated.</li>
+    <li>Priority when two journeys collide: compliance and RG first, then customer initiated, then real-time win moment, then scheduled wave. Optimove contact frequency management enforces and our orchestrator respects the same policy table.</li>
+  </ul>
+</section>
+
+<section id="rollout">
+  <span class="sec-num">// 09</span>
+  <h2>Rollout and measurement</h2>
+  <div class="grid g3">
+    <div class="card"><h4>Phase 1, weeks 1-4</h4><p><strong>Prove the rails.</strong> NL and email only. Enrichment live plus content service plus master templates plus manual content with no AI yet. Gates: DQ freshness 98 percent or higher, zero compliance incidents and send latency SLA met.</p></div>
+    <div class="card"><h4>Phase 2, weeks 5-8</h4><p><strong>Switch on the brain.</strong> AI generation plus approval queue plus brand judge. Dynamic open-time images. Win moment real-time. NL and DK. Gates: approval SLA under 24h and AI versus human holdout at parity or better.</p></div>
+    <div class="card"><h4>Phase 3, weeks 9-12</h4><p><strong>Scale.</strong> All 5 clusters and all channels. MCP assisted journey drafting. Feedback loop into generation briefs. Gate: uplift versus control positive in 4 of 5 clusters or more.</p></div>
+  </div>
+  <h3>KPIs I own</h3>
+  <ul>
+    <li>Campaign build time from days to hours. Variants live per week with the 640 template backlog at zero.</li>
+    <li>Percent of sends on fresh scores, target 98 or higher. DLQ depth. Resolution failure suppressions trending to zero.</li>
+    <li>Uplift versus control per wave, segment and tier. Content variant leaderboard.</li>
+    <li><strong>RG and compliance incidents: zero, always.</strong> It is a gate, not a KPI to optimise.</li>
+  </ul>
+</section>
+
+<section id="assumptions" style="border-bottom:none">
+  <span class="sec-num">// 10</span>
+  <h2>Assumptions</h2>
+  <ol>
+    <li>Optimove licence includes REST and Events APIs, real-time journey triggers and access to the Optimove MCP server with scoped credentials, read plus draft only write.</li>
+    <li>The DS team can extend the weekly batch with model_version, confidence, band direction and RG risk flag where available, and publish segment definitions for MCP context.</li>
+    <li>A sportsbook feed API for odds, game tiles and fixtures is available for the render service. CDN plus engineering capacity exists for two small services, else a vendor renderer as fallback.</li>
+    <li>Legal and RG supply a versioned per market disclaimer and RG message library, daily suppression feeds for self-exclusion, risk flags and the quiet hours matrix, all maintained as configuration.</li>
+    <li>Consent flags per channel with CASL timestamps for CA/ON exist or can be added to the daily batch.</li>
+    <li>Brand guidelines can be made machine readable: voice guide, lexicon and asset library for prompts and the render service.</li>
+    <li>ValueBand direction (8 = highest) is confirmed with DS. Tier mapping stays configurable and versioned.</li>
+    <li>Scheduled waves use pre-computed content_pack_id attributes. Real-time journeys may call the Resolution API synchronously inside a 200ms budget.</li>
+    <li>Budget approval covers model and image generation credits plus CDN egress at the volumes described, which are weekly batch generation and not per customer calls.</li>
+  </ol>
+  <div class="quote" style="margin-top:2rem">Blank canvas, governed content, one template per channel, AI with six guardrail layers and compliance in the send path. That is how the framework scales across five clusters without scaling headcount with it.</div>
+</section>
+
+</main>
+
+<footer>
+  VLADAN MITIC // CASE STUDY: OPERATIONALISING THE CRM FRAMEWORK AT SCALE // PREPARED FOR LEOVEGAS GROUP, 2026
+</footer>
+
+<script>
+const links=[...document.querySelectorAll('nav a')];
+const obs=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){links.forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='#'+en.target.id));}});},{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('section[id]').forEach(s=>obs.observe(s));
+</script>
+</body>
+</html>
